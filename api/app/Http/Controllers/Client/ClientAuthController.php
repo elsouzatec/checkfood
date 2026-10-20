@@ -54,6 +54,10 @@ class ClientAuthController extends Controller
             return response()->json(['message' => 'Restaurante não encontrado.'], 404);
         }
 
+        if (!$restaurant->walletEnabled()) {
+            return $this->walletDisabled();
+        }
+
         $phoneDigits = $this->phoneDigits($data['phone']);
 
         if (!$phoneDigits) {
@@ -123,6 +127,10 @@ class ClientAuthController extends Controller
             if (!$restaurant) {
                 return response()->json(['message' => 'Restaurante não encontrado.'], 404);
             }
+
+            if (!$restaurant->walletEnabled()) {
+                return $this->walletDisabled();
+            }
         }
 
         $candidates = $phoneDigits
@@ -146,6 +154,13 @@ class ClientAuthController extends Controller
 
         if ($matches->isEmpty()) {
             return response()->json(['message' => 'Telefone ou senha inválidos.'], 401);
+        }
+
+        // Senha certa, mas o restaurante desligou a carteira digital.
+        $matches = $matches->filter(fn (User $u) => $u->restaurant->walletEnabled())->values();
+
+        if ($matches->isEmpty()) {
+            return $this->walletDisabled();
         }
 
         if ($matches->count() > 1) {
@@ -201,6 +216,14 @@ class ClientAuthController extends Controller
     }
 
     // ─── Helpers ────────────────────────────────────────────
+
+    private function walletDisabled(): JsonResponse
+    {
+        return response()->json([
+            'message'         => 'Este restaurante não oferece a conta de cliente no momento.',
+            'wallet_disabled' => true,
+        ], 403);
+    }
 
     private function authenticated(User $user, Restaurant $restaurant): array
     {

@@ -46,6 +46,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/sessions', [SessionController::class, 'store']);
 // NOME FIXO antes de wildcard
 Route::get('/restaurants/by-slug/{slug}',      [MenuController::class, 'bySlug']);
+Route::get('/restaurants/by-table/{token}',    [MenuController::class, 'byTable']);
 Route::get('/restaurants/{restaurantId}/menu', [MenuController::class, 'index']);
 Route::post('/auth/login', [LoginController::class, 'login'])
     ->middleware('throttle:login');
@@ -133,7 +134,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     // ── Conta do cliente ── (role: client) — /me, /orders e /tables/link
     // exigem conta; /account converte o cliente anônimo da mesa em conta.
-    Route::middleware('role:client')->prefix('client')->group(function () {
+    // Tudo depende da carteira digital ligada no restaurante (client.wallet).
+    Route::middleware(['role:client', 'client.wallet'])->prefix('client')->group(function () {
         Route::post('/account',     [ClientAuthController::class, 'upgrade']);
         Route::get('/me',           [ClientAccountController::class, 'show']);
         Route::put('/me',           [ClientAccountController::class, 'update']);

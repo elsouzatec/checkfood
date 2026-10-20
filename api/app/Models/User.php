@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class User extends Authenticatable
 {
@@ -64,5 +65,17 @@ class User extends Authenticatable
     public function hasAccount(): bool
     {
         return $this->isClient() && $this->registered_at !== null;
+    }
+
+    /**
+     * Conta aberta com senha (token `client-account`). O token da mesa do mesmo
+     * cliente não abre a conta — com a carteira desligada, a mesa aceita só o
+     * telefone, e esse token não pode virar acesso à conta quando ela religar.
+     */
+    public function usingAccountToken(): bool
+    {
+        $token = $this->currentAccessToken();
+
+        return $token instanceof PersonalAccessToken && $token->name === 'client-account';
     }
 }

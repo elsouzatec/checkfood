@@ -114,6 +114,8 @@ class DeliveryController extends Controller
             'change_for'     => $s->change_for !== null ? (float) $s->change_for : null,
             'distance_km'    => $s->delivery_distance_km,
             'maps_url'       => $s->deliveryMapsUrl(),
+            'waze_url'       => $s->deliveryWazeUrl(),
+            'location'       => $s->deliveryLocation(),
             'subtotal'       => round($subtotal, 2),
             'fee'            => (float) $s->delivery_fee,
             'total'          => $subtotal > 0 ? round($subtotal + (float) $s->delivery_fee, 2) : 0.0,

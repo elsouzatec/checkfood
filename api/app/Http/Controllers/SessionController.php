@@ -52,7 +52,10 @@ class SessionController extends Controller
                   ->orWhereRaw("REGEXP_REPLACE(phone, '[^0-9]', '') = ?", [$phoneDigits]);
             })->first();
 
-        if ($user?->hasAccount()) {
+        // Com a carteira desligada não há login: o dono da conta entra pelo
+        // telefone como qualquer cliente. O token da mesa não abre a conta
+        // (as rotas da conta exigem o token da conta).
+        if ($user?->hasAccount() && $table->restaurant->walletEnabled()) {
             return response()->json([
                 'message'        => 'Este telefone tem conta. Entre com sua senha.',
                 'requires_login' => true,

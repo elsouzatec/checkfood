@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Restaurant;
+use App\Models\Table;
 use Illuminate\Http\JsonResponse;
 
 class MenuController extends Controller
@@ -22,14 +23,35 @@ class MenuController extends Controller
             return response()->json(['message' => 'Restaurante não encontrado.'], 404);
         }
 
-        return response()->json([
-            'restaurant' => [
-                'id'       => $restaurant->id,
-                'slug'     => $restaurant->slug,
-                'name'     => $restaurant->name,
-                'logo_url' => $restaurant->logo_url,
-            ],
-        ]);
+        return response()->json(['restaurant' => $this->publicData($restaurant)]);
+    }
+
+    /**
+     * GET /api/restaurants/by-table/{token}
+     *
+     * Restaurante do QR da mesa, antes de o cliente entrar — o app decide se
+     * oferece conta (carteira digital) ou só a entrada pelo telefone.
+     */
+    public function byTable(string $token): JsonResponse
+    {
+        $restaurant = Table::where('qr_code_token', $token)->first()?->restaurant;
+
+        if (!$restaurant || !$restaurant->is_active) {
+            return response()->json(['message' => 'Mesa não encontrada.'], 404);
+        }
+
+        return response()->json(['restaurant' => $this->publicData($restaurant)]);
+    }
+
+    private function publicData(Restaurant $restaurant): array
+    {
+        return [
+            'id'             => $restaurant->id,
+            'slug'           => $restaurant->slug,
+            'name'           => $restaurant->name,
+            'logo_url'       => $restaurant->logo_url,
+            'wallet_enabled' => $restaurant->walletEnabled(),
+        ];
     }
 
     /**
@@ -55,8 +77,10 @@ class MenuController extends Controller
             'categories' => $categories,
             'restaurant' => [
                 'id' => $restaurant->id,
+                'slug' => $restaurant->slug,
                 'name' => $restaurant->name,
                 'logo_url' => $restaurant->logo_url,
+                'wallet_enabled' => $restaurant->walletEnabled(),
                 'show_total_during_service' => $restaurant->show_total_during_service,
                 'show_order_progress' => $restaurant->show_order_progress,
             ],

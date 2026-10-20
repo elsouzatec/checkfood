@@ -87,6 +87,8 @@ class AdminRestaurantController extends Controller
             'longitude'                    => 'sometimes|nullable|numeric|between:-180,180|required_with:latitude',
             'delivery_free_km'             => 'sometimes|nullable|numeric|min:0|max:100',
             'delivery_max_km'              => 'sometimes|nullable|numeric|min:0.1|max:100',
+            // Carteira digital do cliente (conta, histórico, entrega)
+            'wallet_enabled'               => 'sometimes|boolean',
         ]);
 
         if (isset($data['delivery_max_km'], $data['delivery_free_km']) && $data['delivery_max_km'] < $data['delivery_free_km']) {
@@ -102,6 +104,9 @@ class AdminRestaurantController extends Controller
         }
         if ($request->has('delivery_enabled')) {
             $data['delivery_enabled'] = $request->boolean('delivery_enabled');
+        }
+        if ($request->has('wallet_enabled')) {
+            $data['wallet_enabled'] = $request->boolean('wallet_enabled');
         }
         if ($request->has('print_enabled')) {
             $data['print_enabled'] = $request->boolean('print_enabled');

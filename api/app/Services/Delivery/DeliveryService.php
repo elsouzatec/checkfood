@@ -57,7 +57,7 @@ class DeliveryService
     {
         $restaurant = $client->restaurant;
 
-        if (!$restaurant || !$restaurant->is_active || !$restaurant->delivery_enabled) {
+        if (!$restaurant || !$restaurant->is_active || !$restaurant->acceptsDelivery()) {
             throw new DeliveryException('Este restaurante não está fazendo entregas no momento.', 422, 'delivery_disabled');
         }
 
@@ -117,28 +117,38 @@ class DeliveryService
         }
 
         $address = $this->cleanAddress($data['address']);
+        $point   = ['source' => null, 'accuracy' => null];
         if ($lat !== null && $lng !== null) {
             $address['lat'] = $lat;
             $address['lng'] = $lng;
+            $point = [
+                'source'   => $data['location']['source'] ?? null,
+                // Precisão informada pelo aparelho (metros), só quando veio do GPS.
+                'accuracy' => isset($data['location']['accuracy']) && ($data['location']['source'] ?? null) === 'gps'
+                    ? min(65535, (int) round((float) $data['location']['accuracy']))
+                    : null,
+            ];
         }
 
-        [$session, $payment] = DB::transaction(function () use ($client, $restaurant, $lines, $address, $method, $changeFor, $data, $quote, $lat, $lng, $total) {
+        [$session, $payment] = DB::transaction(function () use ($client, $restaurant, $lines, $address, $method, $changeFor, $data, $quote, $lat, $lng, $point, $total) {
             $session = AppSession::create([
-                'restaurant_id'         => $restaurant->id,
-                'table_id'              => null,
-                'user_id'               => $client->id,
-                'session_token'         => Str::uuid()->toString(),
-                'device_id'             => preg_replace('/[^0-9]/', '', $client->phone ?? ''),
-                'status'                => SessionStatus::ACTIVE,
-                'type'                  => SessionType::ENTREGA,
-                'delivery_address'      => $address,
-                'delivery_fee'          => $quote->fee,
-                'delivery_lat'          => $lat,
-                'delivery_lng'          => $lng,
-                'delivery_distance_km'  => $quote->distanceKm,
-                'delivery_notes'        => $data['notes'] ?? null,
-                'payment_method_chosen' => $method,
-                'change_for'            => $changeFor,
+                'restaurant_id'                => $restaurant->id,
+                'table_id'                     => null,
+                'user_id'                      => $client->id,
+                'session_token'                => Str::uuid()->toString(),
+                'device_id'                    => preg_replace('/[^0-9]/', '', $client->phone ?? ''),
+                'status'                       => SessionStatus::ACTIVE,
+                'type'                         => SessionType::ENTREGA,
+                'delivery_address'             => $address,
+                'delivery_fee'                 => $quote->fee,
+                'delivery_lat'                 => $lat,
+                'delivery_lng'                 => $lng,
+                'delivery_distance_km'         => $quote->distanceKm,
+                'delivery_location_source'     => $point['source'],
+                'delivery_location_accuracy_m' => $point['accuracy'],
+                'delivery_notes'               => $data['notes'] ?? null,
+                'payment_method_chosen'        => $method,
+                'change_for'                   => $changeFor,
             ]);
 
             $order = Order::create([
