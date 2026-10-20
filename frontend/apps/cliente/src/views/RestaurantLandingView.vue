@@ -68,6 +68,15 @@ function onScanError(message) {
         <button class="entry-secondary-btn" @click="router.push('/')">Ir para o início</button>
       </template>
 
+      <template v-else-if="restaurant.wallet_enabled === false">
+        <h2 class="entry-card-title">Peça pela mesa</h2>
+        <p class="entry-card-sub">No {{ restaurant.name }} o pedido é feito pelo QR Code da mesa.</p>
+
+        <div v-if="scanError" class="msg msg-error">{{ scanError }}</div>
+
+        <button class="entry-submit-btn" @click="scanError = ''; showScanner = true">Escanear QR Code da mesa</button>
+      </template>
+
       <template v-else>
         <h2 class="entry-card-title">Sua conta no {{ restaurant.name }}</h2>
         <p class="entry-card-sub">Com a conta você entra na mesa com um toque e guarda o histórico dos seus pedidos.</p>

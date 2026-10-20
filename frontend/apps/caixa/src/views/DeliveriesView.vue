@@ -2,10 +2,12 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../api'
+import { useAuthStore } from '../stores/auth'
 
 // Entregas: aceitar → (cozinha prepara) → saiu → entregue → acerto no caixa.
 // O acerto usa a tela de sessão de sempre (/sessao/:id), com troco e divisão.
 const router = useRouter()
+const auth   = useAuthStore()
 
 const deliveries = ref([])
 const loading    = ref(true)
@@ -95,6 +97,59 @@ function phoneHref(p) {
   return 'tel:' + String(p || '').replace(/\D/g, '')
 }
 
+// De onde veio o ponto: GPS do celular do cliente (com margem de erro) ou
+// marcado/ajustado à mão no mapa.
+function locationLabel(loc) {
+  if (!loc) return ''
+  if (loc.source === 'gps') return loc.accuracy_m != null ? `GPS do cliente ±${loc.accuracy_m} m` : 'GPS do cliente'
+  return 'marcado no mapa'
+}
+
+// Mensagem pronta para o entregador (WhatsApp): endereço, ponto exato,
+// rota e o que cobrar na porta.
+function courierMessage(d) {
+  const lines = [`🛵 *Entrega #${d.id}*${auth.restaurant?.name ? ' — ' + auth.restaurant.name : ''}`]
+  lines.push(`👤 ${d.customer.name || 'Cliente'}${d.customer.phone ? ' — ' + d.customer.phone : ''}`)
+  lines.push(`🏠 ${d.address_line}`)
+  if (d.address?.reference) lines.push(`Ref.: ${d.address.reference}`)
+  if (d.notes) lines.push(`Obs.: ${d.notes}`)
+  if (d.maps_url) {
+    lines.push(`📍 Localização (${locationLabel(d.location)}): ${d.maps_url}`)
+    if (d.waze_url) lines.push(`Waze: ${d.waze_url}`)
+  } else {
+    lines.push('📍 Sem localização no mapa — siga o endereço.')
+  }
+  const items = d.orders
+    .filter(o => o.status !== 'cancelado')
+    .flatMap(o => o.items.map(it => `${it.quantity}× ${it.name}`))
+  if (items.length) lines.push(`📦 ${items.join(', ')}`)
+  if (d.paid) {
+    lines.push('💰 Já pago pelo app — não cobrar.')
+  } else if (d.payment_method === 'dinheiro') {
+    lines.push(`💰 Cobrar ${formatPrice(d.total)} em dinheiro${d.change_for ? ' — levar troco para ' + formatPrice(d.change_for) : ''}`)
+  } else if (d.payment_method === 'cartao') {
+    lines.push(`💰 Cobrar ${formatPrice(d.total)} no cartão — levar a maquininha`)
+  } else {
+    lines.push(`💰 Cobrar ${formatPrice(d.total)}`)
+  }
+  return lines.join('\n')
+}
+
+// Celular/tablet: menu de compartilhar do aparelho (WhatsApp, SMS...).
+// Computador: abre o WhatsApp Web com a mensagem pronta.
+async function sendToCourier(d) {
+  const text = courierMessage(d)
+  if (navigator.share) {
+    try {
+      await navigator.share({ text })
+      return
+    } catch (err) {
+      if (err?.name === 'AbortError') return
+    }
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener')
+}
+
 onMounted(() => {
   load()
   pollTimer = setInterval(load, 15000)
@@ -142,9 +197,14 @@ onUnmounted(() => clearInterval(pollTimer))
           <div class="cx-dcard__addr">
             📍 {{ d.address_line }}
             <span v-if="d.address?.reference" class="cx-dcard__ref">Ref.: {{ d.address.reference }}</span>
+            <span v-if="d.location" class="cx-dcard__loc" :class="{ 'is-gps': d.location.source === 'gps' }">
+              📌 {{ locationLabel(d.location) }}
+            </span>
+            <span v-else class="cx-dcard__loc is-missing">Sem localização no mapa — só o endereço</span>
             <span v-if="d.distance_km != null || d.maps_url" class="cx-dcard__route">
               <template v-if="d.distance_km != null">{{ Number(d.distance_km).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) }} km da loja</template>
-              <a v-if="d.maps_url" :href="d.maps_url" target="_blank" rel="noopener">🗺️ Rota no mapa</a>
+              <a v-if="d.maps_url" :href="d.maps_url" target="_blank" rel="noopener">🗺️ Google Maps</a>
+              <a v-if="d.waze_url" :href="d.waze_url" target="_blank" rel="noopener">Waze</a>
             </span>
           </div>
           <div v-if="d.notes" class="cx-dcard__notes">“{{ d.notes }}”</div>
@@ -184,11 +244,13 @@ onUnmounted(() => clearInterval(pollTimer))
             <template v-else-if="col.key === 'preparo'">
               <button class="cx-btn cx-btn--primary" :disabled="busyId === d.id" @click="dispatchOut(d)">Saiu para entrega</button>
               <button class="cx-btn cx-btn--secondary" :disabled="busyId === d.id" @click="cancel(d)">Cancelar</button>
+              <button class="cx-btn cx-btn--secondary cx-dcard__courier" @click="sendToCourier(d)">📤 Enviar ao entregador</button>
             </template>
             <template v-else-if="col.key === 'caminho'">
               <button class="cx-btn cx-btn--primary" :disabled="busyId === d.id" @click="delivered(d)">
                 {{ d.paid ? 'Entregue' : 'Entregue — receber pagamento' }}
               </button>
+              <button class="cx-btn cx-btn--secondary cx-dcard__courier" @click="sendToCourier(d)">📤 Enviar ao entregador</button>
             </template>
             <template v-else-if="col.key === 'acerto'">
               <button class="cx-btn cx-btn--primary" @click="router.push(`/sessao/${d.id}`)">Receber pagamento</button>
@@ -275,6 +337,9 @@ onUnmounted(() => clearInterval(pollTimer))
 .cx-dcard__ref { display: block; font-size: 12px; color: var(--cx-text-muted); }
 .cx-dcard__route { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--cx-text-muted); margin-top: 4px; }
 .cx-dcard__route a { color: var(--cx-accent); font-weight: 700; text-decoration: none; }
+.cx-dcard__loc { display: block; font-size: 12px; font-weight: 700; color: var(--cx-text-soft); margin-top: 4px; }
+.cx-dcard__loc.is-gps { color: var(--cx-success); }
+.cx-dcard__loc.is-missing { color: var(--cx-warning); }
 .cx-dcard__paid { font-size: 12px; color: var(--cx-success); font-weight: 800; }
 .cx-dcard__notes { font-size: 13px; color: var(--cx-text-soft); font-style: italic; margin-top: 6px; }
 .cx-dcard__items {
@@ -308,6 +373,7 @@ onUnmounted(() => clearInterval(pollTimer))
 .cx-dcard__kitchen.is-done { color: var(--cx-success); }
 .cx-dcard__actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .cx-dcard__actions .cx-btn { flex: 1; }
+.cx-dcard__actions .cx-dcard__courier { flex-basis: 100%; }
 
 .cx-deliv__done {
   margin-top: 20px;

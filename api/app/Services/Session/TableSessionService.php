@@ -101,10 +101,11 @@ class TableSessionService
             'table'      => $table,
             'user'       => $client,
             'restaurant' => [
-                'id'       => $restaurant->id,
-                'slug'     => $restaurant->slug,
-                'name'     => $restaurant->name,
-                'logo_url' => $restaurant->logo_url,
+                'id'             => $restaurant->id,
+                'slug'           => $restaurant->slug,
+                'name'           => $restaurant->name,
+                'logo_url'       => $restaurant->logo_url,
+                'wallet_enabled' => $restaurant->walletEnabled(),
             ],
             'payment' => $payment ? ['id' => $payment->id, 'amount' => $payment->amount] : null,
         ];

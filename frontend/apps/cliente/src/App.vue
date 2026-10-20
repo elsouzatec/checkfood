@@ -101,9 +101,15 @@ onUnmounted(() => {
       </div>
 
       <div class="header-right">
-        <router-link to="/conta" class="header-user-name" :title="auth.user?.name || 'Minha conta'">
+        <router-link
+          v-if="auth.restaurant?.wallet_enabled !== false"
+          to="/conta"
+          class="header-user-name"
+          :title="auth.user?.name || 'Minha conta'"
+        >
           {{ firstName || 'Conta' }}
         </router-link>
+        <span v-else class="header-user-name">{{ firstName || 'Cliente' }}</span>
       </div>
     </header>
 

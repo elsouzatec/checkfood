@@ -29,13 +29,15 @@ var paymentLabels = {
   cartao: 'Cartão na entrega (maquininha)',
 }
 
-// Entrega por distância: ponto no mapa → cotação no servidor
-var location = ref(null)
+// Ponto da entrega (GPS do celular ou marcado no mapa) — vai para o
+// entregador e, com zonas por distância, define a taxa (cotação no servidor).
+var location = ref(null)        // { lat, lng, source: 'gps'|'mapa', accuracy }
+var fromLastAddress = ref(false)
 var quote = ref(null)
 var quoting = ref(false)
 
 var zones = computed(() => info.value?.delivery?.zones || null)
-var store = computed(() => zones.value ? { lat: zones.value.lat, lng: zones.value.lng } : null)
+var store = computed(() => info.value?.delivery?.store || null)
 var outOfRange = computed(() => quote.value?.status === 'out_of_range')
 var fee = computed(() => {
   if (!zones.value) return info.value?.delivery?.fee || 0
@@ -45,7 +47,8 @@ var minOrder = computed(() => info.value?.delivery?.min_order || 0)
 var total = computed(() => cart.total + fee.value)
 var belowMin = computed(() => cart.total < minOrder.value)
 
-watch(location, async function(p) {
+watch(location, async function(p, old) {
+  if (old) fromLastAddress.value = false
   if (!p || !zones.value) return
   quoting.value = true
   try {
@@ -57,6 +60,12 @@ watch(location, async function(p) {
     quoting.value = false
   }
 })
+
+function locationLabel(p) {
+  if (!p) return ''
+  if (p.source === 'gps') return 'localização do celular' + (p.accuracy != null ? ' (~' + Math.round(p.accuracy) + ' m)' : '')
+  return 'ponto marcado no mapa'
+}
 
 function formatKm(km) {
   return Number(km).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' km'
@@ -83,7 +92,10 @@ onMounted(async function() {
         street: last.street || '', number: last.number || '', complement: last.complement || '',
         district: last.district || '', reference: last.reference || '',
       }
-      if (last.lat != null && last.lng != null) location.value = { lat: last.lat, lng: last.lng }
+      if (last.lat != null && last.lng != null) {
+        location.value = { lat: last.lat, lng: last.lng, source: 'mapa', accuracy: null }
+        fromLastAddress.value = true
+      }
     }
   } catch (e) {
     block.value = 'disabled'
@@ -100,7 +112,7 @@ function formatMoney(val) {
 function review() {
   error.value = ''
   if (zones.value && !location.value) {
-    error.value = 'Marque no mapa onde entregar (ou use sua localização).'
+    error.value = 'Toque em “Enviar minha localização” ou marque no mapa onde entregar.'
     return
   }
   if (outOfRange.value) {
@@ -134,7 +146,9 @@ async function send() {
   try {
     var data = await cart.place({
       address: address.value,
-      location: location.value || undefined,
+      location: location.value
+        ? { lat: location.value.lat, lng: location.value.lng, source: location.value.source || 'mapa', accuracy: location.value.accuracy ?? undefined }
+        : undefined,
       payment_method: paymentMethod.value,
       change_for: paymentMethod.value === 'dinheiro' && changeFor.value ? Number(changeFor.value) : undefined,
       notes: notes.value || undefined,
@@ -211,8 +225,9 @@ async function send() {
           <h2 class="co-title">Onde entregar</h2>
           <p v-if="info.delivery.area_note" class="co-hint">Entregamos em: {{ info.delivery.area_note }}</p>
 
-          <template v-if="store">
-            <DeliveryMap v-model="location" :store="store" :zones="zones" />
+          <p v-if="fromLastAddress" class="co-hint">Usando o local da sua última entrega. Está em outro lugar? Toque em “Enviar minha localização”.</p>
+          <DeliveryMap v-model="location" :store="store" :zones="zones" :auto-locate="true" />
+          <template v-if="zones">
             <div v-if="quoting" class="co-quote">Calculando a taxa...</div>
             <div v-else-if="quote" class="co-quote" :class="'co-quote--' + quote.status">
               <template v-if="quote.status === 'free'">✓ Entrega grátis · {{ formatKm(quote.distance_km) }}</template>
@@ -295,6 +310,8 @@ async function send() {
         <p class="co-modal-text">Vamos levar até:</p>
         <p class="co-modal-address">{{ addressLine }}</p>
         <p v-if="address.reference" class="co-modal-text">Referência: {{ address.reference }}</p>
+        <p v-if="location" class="co-modal-text">📍 O entregador recebe a {{ locationLabel(location) }}.</p>
+        <p v-else class="co-modal-warn">Sem localização: o entregador vai se guiar só pelo endereço.</p>
         <p v-if="quote && quote.distance_km != null" class="co-modal-text">
           {{ formatKm(quote.distance_km) }} da loja · {{ fee > 0 ? 'taxa ' + formatMoney(fee) : 'entrega grátis' }}
         </p>

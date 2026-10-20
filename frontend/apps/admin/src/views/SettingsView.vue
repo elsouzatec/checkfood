@@ -22,6 +22,7 @@ const form = ref({
   cashier_mode: false,
   tip_enabled: false,
   tip_default_percent: 10,
+  wallet_enabled: true,
   delivery_enabled: false,
   delivery_fee: 0,
   delivery_min_order: 0,
@@ -78,6 +79,7 @@ async function fetchRestaurant() {
       cashier_mode:                 !!r.cashier_mode,
       tip_enabled:                  !!r.tip_enabled,
       tip_default_percent:          r.tip_default_percent ?? 10,
+      wallet_enabled:               r.wallet_enabled !== false,
       delivery_enabled:             !!r.delivery_enabled,
       delivery_fee:                 Number(r.delivery_fee ?? 0),
       delivery_min_order:           Number(r.delivery_min_order ?? 0),
@@ -401,6 +403,29 @@ onMounted(fetchRestaurant)
         </div>
       </div>
 
+      <!-- ── Carteira digital do cliente ── -->
+      <div class="card">
+        <div class="card-section">
+          <h3 class="section-title">👛 Carteira digital do cliente</h3>
+          <p class="section-desc">
+            Com a carteira, o cliente cria uma conta com senha no seu restaurante: acompanha o
+            histórico de pedidos, entra na mesa com um toque pelo QR Code e pode pedir para
+            entrega. Desligada, o cliente entra na mesa só com o telefone, como antes.
+          </p>
+
+          <div class="form-checkbox-stacked">
+            <label class="form-checkbox">
+              <input type="checkbox" v-model="form.wallet_enabled" />
+              Oferecer a carteira digital aos clientes
+            </label>
+            <p class="hint">
+              Ao desligar, some a opção de criar conta e de entrar com senha, e a entrega para de
+              receber pedidos. As contas já criadas ficam guardadas e voltam a funcionar se você religar.
+            </p>
+          </div>
+        </div>
+      </div>
+
       <!-- ── Entrega (delivery) ── -->
       <div class="card">
         <div class="card-section">
@@ -415,13 +440,16 @@ onMounted(fetchRestaurant)
 
           <div class="form-checkbox-stacked">
             <label class="form-checkbox">
-              <input type="checkbox" v-model="form.delivery_enabled" />
+              <input type="checkbox" v-model="form.delivery_enabled" :disabled="!form.wallet_enabled" />
               Habilitar pedidos para entrega
             </label>
-            <p class="hint">Desligue a qualquer momento (ex.: fora do horário de entrega) — novos pedidos param na hora.</p>
+            <p v-if="!form.wallet_enabled" class="hint settings-warn">
+              A entrega precisa da carteira digital ligada: só cliente com conta pede entrega.
+            </p>
+            <p v-else class="hint">Desligue a qualquer momento (ex.: fora do horário de entrega) — novos pedidos param na hora.</p>
           </div>
 
-          <template v-if="form.delivery_enabled">
+          <template v-if="form.delivery_enabled && form.wallet_enabled">
             <div class="form-row-3 settings-stack-gap">
               <div class="form-group">
                 <label>Taxa de entrega (R$)</label>
@@ -614,6 +642,7 @@ onMounted(fetchRestaurant)
 
 /* Espaçamento entre grupos de checkbox stacked dentro da mesma seção */
 .settings-stack-gap { margin-top: 16px; }
+.settings-warn { color: var(--status-received-color); font-weight: var(--fw-semibold); }
 .settings-subtitle {
   font-size: var(--fs-md);
   font-weight: var(--fw-bold);

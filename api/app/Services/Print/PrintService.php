@@ -78,7 +78,7 @@ class PrintService
             'table_number'    => $order->table?->number,
             'waiter_name'     => $waiterName,
             'customer_name'   => $customerName,
-            'consumption'     => 'CONSUMIR NO LOCAL', // placeholder — futuro: para viagem
+            'consumption'     => $order->origin === 'delivery' ? 'ENTREGA' : 'CONSUMIR NO LOCAL', // futuro: para viagem
             'created_at'      => optional($order->confirmed_at ?? $order->created_at)->format('d/m/Y H:i'),
             'items'           => $items,
             'item_count'      => count($items),

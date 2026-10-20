@@ -40,6 +40,7 @@ async function submit(chosenSlug) {
     var status = err.response?.status
     if (status === 401)      error.value = 'Telefone ou senha inválidos.'
     else if (status === 404) error.value = 'Restaurante não encontrado.'
+    else if (status === 403 && err.response.data?.wallet_disabled) error.value = 'Este restaurante não está oferecendo a conta de cliente no momento. Para pedir, escaneie o QR Code da mesa.'
     else if (status === 429) error.value = 'Muitas tentativas. Aguarde um minuto.'
     else                     error.value = 'Erro ao conectar. Tente novamente.'
   } finally {

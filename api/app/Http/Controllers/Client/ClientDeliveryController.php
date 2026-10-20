@@ -94,6 +94,9 @@ class ClientDeliveryController extends Controller
             'location'             => 'nullable|array',
             'location.lat'         => 'required_with:location|numeric|between:-90,90',
             'location.lng'         => 'required_with:location|numeric|between:-180,180',
+            // gps = localização do aparelho; mapa = marcado/ajustado no mapa
+            'location.source'      => 'nullable|in:gps,mapa',
+            'location.accuracy'    => 'nullable|numeric|min:0|max:100000',
             'payment_method'       => 'required|in:' . implode(',', DeliveryService::PAYMENT_METHODS),
             'change_for'           => 'nullable|numeric|min:0|max:10000',
             'notes'                => 'nullable|string|max:255',
@@ -141,6 +144,7 @@ class ClientDeliveryController extends Controller
         $user = $request->user();
 
         abort_unless($user->hasAccount(), 403, 'Crie sua conta para pedir entrega.');
+        abort_unless($user->usingAccountToken(), 403, 'Entre na sua conta para continuar.');
 
         return $user;
     }

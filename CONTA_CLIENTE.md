@@ -58,6 +58,21 @@ Com conta e senha o token do cliente passa a durar semanas — por isso as duas 
 
 `TableSessionService` concentra a regra de ocupação de mesa para as duas portas (telefone e conta).
 
+### Carteira digital liga/desliga (admin)
+
+Admin → Configurações → **Carteira digital do cliente** (`restaurants.wallet_enabled`, ligada por padrão).
+Desligada:
+- some do app a opção de criar conta e de entrar com senha (link do restaurante, QR da mesa, `/conta` na mesa);
+  quem estava logado sai da conta neste aparelho com o aviso "o restaurante não está oferecendo a conta";
+- a API barra `/client/*`, cadastro e login (403 `wallet_disabled`) e a entrega para de receber pedidos
+  (o switch da entrega fica travado no admin);
+- a mesa aceita só o telefone — **inclusive de quem tem conta** (não há como fazer login). Para isso não virar
+  brecha, as rotas da conta exigem o token da conta (`client-account`): o token da mesa nunca abre a conta,
+  nem depois que o restaurante religar.
+
+As contas ficam guardadas: ao religar, quem tem conta volta a entrar normalmente. Quando o saldo existir, ele
+também fica sob esta chave (com opções próprias em `wallet_config`).
+
 ## 5. Front (app cliente)
 
 `/r/{slug}` (link do restaurante para divulgar) · `/entrar` · `/cadastro` · `/minha-conta` (vincular mesa,
@@ -108,7 +123,15 @@ Como funciona:
 - Cliente marca no mapa onde entregar (GPS do celular ou tocar/arrastar o pino) e vê na hora:
   "Entrega grátis", "Taxa R$ X" ou "Fora da área" (não deixa revisar). A taxa é recalculada no servidor
   pelo ponto — o app nunca manda taxa. Pedido sem ponto, com zonas ligadas → 422 `location_required`.
-- Entregador: painel do caixa mostra a distância e "Rota no mapa" (Google Maps até o ponto).
+- **Localização do celular:** a finalização pede o GPS do aparelho ao abrir (o Android/iPhone mostra a permissão)
+  e refina por alguns segundos até ~25 m; mostra a precisão ("~18 m") e o círculo de erro no mapa. Sem zonas, o
+  mapa aparece do mesmo jeito (o ponto é opcional, mas vai para o entregador). Permissão negada: instruções de como
+  liberar no Android e no iPhone; dá para marcar tocando no mapa. Reusa o ponto da última entrega.
+- O ponto é guardado com a origem (`gps` ou `mapa`) e a precisão (`delivery_location_source/accuracy_m`).
+- Entregador: o card no caixa mostra "GPS do cliente ±18 m" ou "marcado no mapa", a distância, links do
+  **Google Maps** e do **Waze**, e **📤 Enviar ao entregador** — mensagem pronta (endereço, referência, ponto,
+  rota, itens e quanto cobrar/troco) pelo compartilhar do celular ou WhatsApp Web no computador.
+- Ticket da cozinha de entrega sai como "ENTREGA" (antes saía "CONSUMIR NO LOCAL").
 - Diferença para o CheckAutomate: lá o cliente digita o endereço no WhatsApp e o sistema geocodifica
   (Nominatim/HERE); aqui o próprio cliente marca o ponto no mapa, então não há geocodificação.
 
@@ -129,9 +152,10 @@ Ainda não:
 
 Conta do cliente — **no ar desde 2026-10-19**. Entrega básica (`feat/entrega`) — **no ar desde 2026-10-20**.
 
-Zonas + PIX (`feat/entrega-zonas-pix`), quando aprovado:
+Zonas + PIX (`feat/entrega-zonas-pix`) — **no ar desde 2026-10-20**.
+
+Localização do celular + carteira liga/desliga (`feat/localizacao-carteira`), quando aprovado:
 1. Merge na `main`.
-2. `php artisan migrate --force` (1 migration: localização/raios no restaurante e ponto da entrega na sessão) e
-   `php artisan config:cache && php artisan route:cache`.
-3. `npm install` em `frontend/apps/cliente` e `frontend/apps/admin` (dependência nova: `leaflet`).
-4. `npm run build` em `cliente`, `caixa` e `admin` — o build JÁ publica.
+2. `php artisan migrate --force` (1 migration: `restaurants.wallet_enabled` — ligada por padrão — e origem/precisão
+   do ponto na sessão) e `php artisan config:cache && php artisan route:cache`.
+3. `npm run build` em `cliente`, `caixa` e `admin` — o build JÁ publica (sem dependência nova).

@@ -60,8 +60,9 @@ export const useAuthStore = defineStore('auth', () => {
   // o menu, garantindo coerência do branding mesmo sem passar pelo /sessions.
   function setRestaurant(r) {
     if (!r) return
-    localStorage.setItem('pf_restaurant', JSON.stringify(r))
-    restaurant.value = r
+    var merged = Object.assign({}, restaurant.value || {}, r)
+    localStorage.setItem('pf_restaurant', JSON.stringify(merged))
+    restaurant.value = merged
   }
 
   /**

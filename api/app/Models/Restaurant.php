@@ -25,6 +25,7 @@ class Restaurant extends Model
         'is_active',
         'delivery_enabled', 'delivery_fee', 'delivery_min_order', 'delivery_eta_minutes', 'delivery_area_note',
         'latitude', 'longitude', 'delivery_free_km', 'delivery_max_km',
+        'wallet_enabled',
     ];
 
     // Nunca serializados para JSON — credenciais são write-only via endpoint dedicado.
@@ -55,6 +56,7 @@ class Restaurant extends Model
         'longitude'                    => 'float',
         'delivery_free_km'             => 'float',
         'delivery_max_km'              => 'float',
+        'wallet_enabled'               => 'boolean',
     ];
 
     public function users(): HasMany
@@ -87,16 +89,37 @@ class Restaurant extends Model
         return $this->hasOne(Subscription::class);
     }
 
+    /**
+     * Carteira digital do cliente: conta com senha, histórico, entrar na mesa
+     * pela conta e entrega (só quem tem conta pede entrega). Desligada, o
+     * cliente volta a entrar na mesa só pelo telefone; as contas ficam
+     * guardadas e voltam a funcionar quando o restaurante religar.
+     */
+    public function walletEnabled(): bool
+    {
+        return (bool) ($this->wallet_enabled ?? true);
+    }
+
+    /** Entrega depende da carteira (pedido de entrega exige conta). */
+    public function acceptsDelivery(): bool
+    {
+        return $this->delivery_enabled && $this->walletEnabled();
+    }
+
     /** Regras de entrega expostas ao app do cliente. */
     public function deliveryConfig(): array
     {
         return [
-            'enabled'     => (bool) $this->delivery_enabled,
+            'enabled'     => $this->acceptsDelivery(),
             'fee'         => (float) $this->delivery_fee,
             'min_order'   => (float) $this->delivery_min_order,
             'eta_minutes' => $this->delivery_eta_minutes,
             'area_note'   => $this->delivery_area_note,
             'zones'       => $this->deliveryZones(),
+            // Loja no mapa (mesmo sem zonas) — referência para o cliente marcar o ponto.
+            'store'       => $this->latitude !== null && $this->longitude !== null
+                ? ['lat' => (float) $this->latitude, 'lng' => (float) $this->longitude]
+                : null,
             'pix_enabled' => $this->acceptsOnlinePix(),
         ];
     }

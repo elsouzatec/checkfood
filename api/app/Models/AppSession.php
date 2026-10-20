@@ -23,6 +23,7 @@ class AppSession extends Model
         'delivery_address', 'delivery_fee', 'delivery_notes', 'change_for',
         'accepted_at', 'dispatched_at', 'delivered_at',
         'delivery_lat', 'delivery_lng', 'delivery_distance_km',
+        'delivery_location_source', 'delivery_location_accuracy_m',
     ];
 
     protected $attributes = [
@@ -32,19 +33,20 @@ class AppSession extends Model
     protected function casts(): array
     {
         return [
-            'status'               => SessionStatus::class,
-            'type'                 => SessionType::class,
-            'closed_at'            => 'datetime',
-            'at_cashier_at'        => 'datetime',
-            'delivery_address'     => 'array',
-            'delivery_fee'         => 'decimal:2',
-            'change_for'           => 'decimal:2',
-            'accepted_at'          => 'datetime',
-            'dispatched_at'        => 'datetime',
-            'delivered_at'         => 'datetime',
-            'delivery_lat'         => 'float',
-            'delivery_lng'         => 'float',
-            'delivery_distance_km' => 'float',
+            'status'                       => SessionStatus::class,
+            'type'                         => SessionType::class,
+            'closed_at'                    => 'datetime',
+            'at_cashier_at'                => 'datetime',
+            'delivery_address'             => 'array',
+            'delivery_fee'                 => 'decimal:2',
+            'change_for'                   => 'decimal:2',
+            'accepted_at'                  => 'datetime',
+            'dispatched_at'                => 'datetime',
+            'delivered_at'                 => 'datetime',
+            'delivery_lat'                 => 'float',
+            'delivery_lng'                 => 'float',
+            'delivery_distance_km'         => 'float',
+            'delivery_location_accuracy_m' => 'integer',
         ];
     }
 
@@ -118,6 +120,36 @@ class AppSession extends Model
         }
 
         return 'https://www.google.com/maps/dir/?api=1&destination=' . $this->delivery_lat . ',' . $this->delivery_lng;
+    }
+
+    /** Mesmo ponto no Waze (muito usado por entregador). */
+    public function deliveryWazeUrl(): ?string
+    {
+        if ($this->delivery_lat === null || $this->delivery_lng === null) {
+            return null;
+        }
+
+        return 'https://waze.com/ul?ll=' . $this->delivery_lat . ',' . $this->delivery_lng . '&navigate=yes';
+    }
+
+    /**
+     * Ponto da entrega para o painel/entregador: de onde veio (gps = localização
+     * do aparelho; mapa = marcado/ajustado à mão) e a precisão em metros.
+     *
+     * @return array{lat: float, lng: float, source: ?string, accuracy_m: ?int}|null
+     */
+    public function deliveryLocation(): ?array
+    {
+        if ($this->delivery_lat === null || $this->delivery_lng === null) {
+            return null;
+        }
+
+        return [
+            'lat'        => $this->delivery_lat,
+            'lng'        => $this->delivery_lng,
+            'source'     => $this->delivery_location_source,
+            'accuracy_m' => $this->delivery_location_accuracy_m,
+        ];
     }
 
     // ─── Estado helpers ─────────────────────────────────────

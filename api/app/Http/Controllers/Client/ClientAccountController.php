@@ -241,6 +241,7 @@ class ClientAccountController extends Controller
         $user = $request->user();
 
         abort_unless($user->hasAccount(), 403, 'Crie sua conta para acessar.');
+        abort_unless($user->usingAccountToken(), 403, 'Entre na sua conta para continuar.');
 
         return $user;
     }
