@@ -50,10 +50,9 @@ selo "🛵 Entrega" no KDS. No admin, **Dashboard**, **Desempenho** e **Equipe**
 
 ### 2.1 Distorções que já existem hoje (corrigir na Fase 0)
 
-1. **Fuso horário.** A aplicação roda em UTC (`config/app.php`), e os relatórios filtram e agrupam por dia
-   com `whereDate`/`DATE()`. Em Belém (UTC−3), **tudo depois das 21h cai no dia seguinte**: o jantar fica
-   partido entre dois dias no Dashboard ("Hoje" e período). O mesmo vale para "encerradas hoje" no caixa
-   (`now()->startOfDay()` é meia-noite UTC).
+1. ~~**Fuso horário.**~~ **Corrigido (2026-10-20):** o app rodava em UTC e o dia virava às 21h (Dashboard,
+   caixa, ticket da cozinha com a hora 3 h adiantada, numeração do pedido). Decisão do dono: **fuso fixo de
+   Brasília** para o sistema inteiro — ver [ARQUITETURA.md](ARQUITETURA.md) (Observações de operação).
 2. **Desempenho mistura entrega com salão.** No "Saiu para entrega", o `DeliveryService::dispatch()` marca o
    pedido como `entregue` (`delivered_at` = hora da saída) e preenche `ready_at` se a cozinha não marcou.
    Resultado: o tempo de balcão da entrega entra como "pronto → entregue" (que o painel atribui ao **garçom**),
@@ -123,10 +122,7 @@ No caixa, o "Recusar/Cancelar" passa de `prompt()` para uma escolha (mais texto 
 
 ### 3.4 Correções das distorções (§2.1)
 
-1. **Fuso por restaurante:** `restaurants.timezone` (padrão `America/Belem`; cada tenant pode estar em outro
-   estado — Manaus é UTC−4). **O armazenamento continua em UTC.** Os relatórios convertem os limites do
-   período (início e fim do dia **local** → UTC) e agrupam por dia local no PHP. `CONVERT_TZ` não é usado
-   (exige as tabelas de fuso do MariaDB). Vale para o Dashboard, o caixa e tudo que vier depois.
+1. ~~Fuso~~ — já resolvido com o fuso fixo de Brasília (§2.1).
 2. **Desempenho e Equipe:** filtrar `origin != 'delivery'` (salão). A entrega ganha as métricas próprias da Fase 2.
 3. **Dashboard:** separar faturamento **Mesa × Entrega** e mostrar "Taxas de entrega" como linha própria —
    aí itens + taxas = pagamentos.
@@ -257,8 +253,8 @@ Em ordem de valor provável (decidir com os dados do teste de campo):
 - **Uma fonte para os números:** `App\Services\Delivery\DeliveryMetrics` (restaurante + período → arrays).
   Os endpoints, a exportação e o envio automático usam o mesmo serviço, então o painel e o relatório nunca
   divergem. Medianas e p90 calculados no PHP (MariaDB não tem mediana nativa e o volume é pequeno).
-- **Período local:** um helper converte "dia local" em intervalo UTC com `restaurants.timezone`; nenhuma
-  consulta nova usa `DATE()`/`whereDate` direto.
+- **Dia = dia de Brasília:** o sistema inteiro roda no fuso fixo de Brasília, então `whereDate`, `DATE()` e
+  `today()` já dão o dia certo; nas telas, formatar com `timeZone: 'America/Sao_Paulo'`.
 - **Multi-tenant:** `delivery_events` com `BelongsToRestaurant`; tudo escopado por `restaurant_id` como o resto.
 - **Filiais (futuro):** quando `branches` existir, as métricas ganham o filtro por unidade — os eventos já
   carregam a sessão, então nada se perde.
@@ -273,4 +269,3 @@ Em ordem de valor provável (decidir com os dados do teste de campo):
 2. A lista de motivos de cancelamento (§3.3) cobre a realidade do restaurante?
 3. O admin só acompanha ou também deve poder **agir** (aceitar/cancelar)? Recomendação: só acompanhar.
 4. Entregadores: próprios, terceirizados por app ou os dois? Isso muda o "acerto do entregador".
-5. Fuso padrão para novos restaurantes: `America/Belem`?

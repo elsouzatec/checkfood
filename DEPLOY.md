@@ -98,7 +98,7 @@ Conferir em runtime: `php artisan tinker --execute="echo app()->environment().' 
 ```
 * * * * * www-data cd /var/www/checkfood/api && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
-O scheduler do Laravel (`api/routes/console.php`) dispara `billing:check-overdue` **diariamente às 03:00**, que suspende restaurantes com mensalidade vencida (`is_active=false`). Sem esse cron, a auto-suspensão não ocorre.
+O scheduler do Laravel (`api/routes/console.php`) dispara `billing:check-overdue` **diariamente às 03:00 (horário de Brasília — fuso fixo do app)**, que suspende restaurantes com mensalidade vencida (`is_active=false`). Sem esse cron, a auto-suspensão não ocorre.
 
 Verificar: `cd /var/www/checkfood/api && php artisan schedule:list`.
 
