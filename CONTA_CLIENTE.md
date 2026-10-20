@@ -145,7 +145,7 @@ Ainda não:
 - [ ] Filiais (`branches`) — a conta e a entrega já valem no restaurante inteiro; listar unidades virá com elas.
 - [ ] Taxa por bairro, horário de funcionamento automático e retirada no balcão.
 - [ ] Cancelamento automático de entrega com PIX vencido sem pagamento (hoje o restaurante recusa no painel).
-- [ ] Faturamento de entregas nos relatórios do admin: os itens já contam; a taxa de entrega aparece no caixa, mas não nos relatórios de produtos.
+- [ ] Acompanhamento, métricas e relatórios de entrega no admin (inclui a taxa de entrega no faturamento) — plano em [GESTAO_ENTREGAS.md](GESTAO_ENTREGAS.md).
 - [ ] Tiles do OpenStreetMap: ok para o volume atual; com muitos acessos, usar um provedor de tiles próprio.
 
 ## 8. Deploy
