@@ -78,7 +78,10 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // Fuso FIXO do sistema inteiro (todos os restaurantes): horário de Brasília.
+    // Datas gravadas, relatórios, tickets e o agendador seguem este fuso; o banco
+    // usa o mesmo deslocamento (config/database.php → 'timezone' => '-03:00').
+    'timezone' => 'America/Sao_Paulo',
 
     /*
     |--------------------------------------------------------------------------
