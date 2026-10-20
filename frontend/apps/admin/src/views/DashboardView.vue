@@ -13,21 +13,34 @@ const error   = ref('')
 const activeTooltip = ref(null)
 let pollInterval = null
 
+// Fuso fixo do sistema (o mesmo da API): datas sempre no horário de Brasília.
+const TZ = 'America/Sao_Paulo'
+
+// AAAA-MM-DD de hoje (ou de N dias atrás) em Brasília.
+function brDate(daysAgo = 0) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date(Date.now() - daysAgo * 86400000))
+}
+
+// Formata uma data AAAA-MM-DD sem deslocar o dia (meio-dia UTC = manhã em Brasília).
+function labelOf(ymd, opts) {
+  return new Date(ymd + 'T12:00:00Z').toLocaleDateString('pt-BR', { timeZone: TZ, ...opts })
+}
+
 function toggleTooltip(method) {
   activeTooltip.value = activeTooltip.value === method ? null : method
 }
 
 function filterLabel() {
   if (filterMode.value === 'today') {
-    return new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+    return labelOf(brDate(0), { weekday: 'long', day: 'numeric', month: 'long' })
   }
   if (filterMode.value === 'yesterday') {
-    const y = new Date(); y.setDate(y.getDate() - 1)
-    return y.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+    return labelOf(brDate(1), { weekday: 'long', day: 'numeric', month: 'long' })
   }
   if (customStart.value && customEnd.value) {
-    const s = new Date(customStart.value + 'T00:00:00').toLocaleDateString('pt-BR')
-    const e = new Date(customEnd.value   + 'T00:00:00').toLocaleDateString('pt-BR')
+    const s = labelOf(customStart.value)
+    const e = labelOf(customEnd.value)
     return s === e ? s : `${s} – ${e}`
   }
   return 'Selecione o período'
@@ -67,8 +80,7 @@ async function fetchReport() {
     } else {
       let start, end
       if (filterMode.value === 'yesterday') {
-        const y = new Date(); y.setDate(y.getDate() - 1)
-        start = end = y.toISOString().slice(0, 10)
+        start = end = brDate(1)
       } else {
         start = customStart.value
         end   = customEnd.value
@@ -98,7 +110,7 @@ function formatMoney(val) {
 }
 
 function formatDate(d) {
-  return new Date(d + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  return labelOf(d, { day: '2-digit', month: '2-digit' })
 }
 
 onMounted(() => {

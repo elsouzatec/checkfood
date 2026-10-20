@@ -186,7 +186,7 @@ function formatMoney(val) {
 function expiryTime() {
   if (!payment.value?.expires_at) return ''
   return new Date(payment.value.expires_at)
-    .toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    .toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })
 }
 
 onMounted(init)
