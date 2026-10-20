@@ -60,6 +60,10 @@ Isolamento por `restaurant_id` em todas as tabelas de domínio. Reforçado pelo 
 - **Dois tokens no app cliente:** `pf_account_token` (conta, `client-account`, 90 dias) e `pf_token`
   (sessão da mesa, `client`, renovado a cada visita). `POST /client/tables/link` troca o primeiro pelo segundo.
 - `App\Services\Session\TableSessionService` concentra a regra de ocupação da mesa para as duas entradas.
+- **Carteira digital liga/desliga por restaurante** (`restaurants.wallet_enabled`, admin): desligada, o middleware
+  `client.wallet` barra `/client/*`, cadastro e login dão 403 `wallet_disabled`, e a mesa volta a aceitar só o telefone
+  (inclusive de quem tem conta). Rotas da conta exigem o token `client-account` (`User::usingAccountToken()`), então o
+  token da mesa nunca vira acesso à conta. Entrega depende da carteira (`Restaurant::acceptsDelivery()`).
 
 ### Entrega (delivery)
 - Por restaurante (`restaurants.delivery_*`), só para cliente com conta. Ver [CONTA_CLIENTE.md](CONTA_CLIENTE.md) §7.
@@ -72,6 +76,9 @@ Isolamento por `restaurant_id` em todas as tabelas de domínio. Reforçado pelo 
 - **Zonas por distância** (`App\Services\Delivery\DeliveryZones`, porte do CheckAutomate): loja com
   `latitude/longitude` + `delivery_free_km/max_km`; haversine até o ponto do cliente → grátis / taxa / não entrega.
   Mapas com Leaflet + OpenStreetMap (sem chave) no admin e no app cliente.
+- **Localização do celular:** a finalização pede o GPS do aparelho (permissão do Android/iPhone) e guarda o ponto com
+  `delivery_location_source` (`gps`/`mapa`) e `delivery_location_accuracy_m`; o caixa repassa ao entregador
+  (Google Maps, Waze e mensagem pronta para WhatsApp).
 - **PIX pelo app na entrega:** cobrança criada no pedido; `PaymentService::confirmFromGateway` só fecha a sessão
   quando é mesa — na entrega registra o pagamento e o pedido segue (aceite liberado; entregue + pago encerra).
 - Rotas de operação (garçom/cozinha) exigem papel além do restaurante — ver API.md.
