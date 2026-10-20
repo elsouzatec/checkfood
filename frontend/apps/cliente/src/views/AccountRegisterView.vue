@@ -56,6 +56,7 @@ async function submit() {
   } catch (err) {
     var data = err.response?.data
     if (data?.account_exists)                error.value = 'Este telefone já tem conta aqui. Entre com sua senha.'
+    else if (data?.wallet_disabled)          error.value = 'Este restaurante não está oferecendo a conta de cliente no momento.'
     else if (err.response?.status === 429)   error.value = 'Muitas tentativas. Aguarde um pouco.'
     else if (err.response?.status === 422)   error.value = data?.message || 'Confira os dados informados.'
     else                                     error.value = 'Erro ao conectar. Tente novamente.'
@@ -85,6 +86,15 @@ async function submit() {
         </p>
         <button class="entry-submit-btn" @click="router.push('/')">Escanear QR Code da mesa</button>
         <button class="entry-link" @click="router.push('/entrar')">Já tenho conta — <strong>entrar</strong></button>
+      </template>
+
+      <template v-else-if="restaurant.wallet_enabled === false">
+        <h2 class="entry-card-title">Peça pela mesa</h2>
+        <p class="entry-card-sub">
+          O {{ restaurant.name }} não está oferecendo a conta de cliente no momento.
+          Para pedir, escaneie o QR Code da mesa.
+        </p>
+        <button class="entry-submit-btn" @click="router.push('/')">Escanear QR Code da mesa</button>
       </template>
 
       <template v-else>

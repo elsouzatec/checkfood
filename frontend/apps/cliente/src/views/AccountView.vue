@@ -55,6 +55,13 @@ async function submit() {
         <button class="btn btn-primary" @click="router.push('/cardapio')">Voltar ao cardápio</button>
       </template>
 
+      <template v-else-if="auth.restaurant?.wallet_enabled === false">
+        <div class="account-icon">🍽️</div>
+        <h2 class="account-title">Pedidos pela mesa</h2>
+        <p class="account-desc">Este restaurante não está oferecendo a conta de cliente no momento.</p>
+        <button class="btn btn-primary" @click="router.push('/cardapio')">Voltar ao cardápio</button>
+      </template>
+
       <template v-else-if="hasAccount">
         <div class="account-icon">👤</div>
         <h2 class="account-title">Sua conta</h2>

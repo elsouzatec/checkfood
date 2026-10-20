@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import api from '../api'
 import { useAuthStore } from '../stores/auth'
 import { useAccountStore } from '../stores/account'
 import { maskPhone, isValidPhone } from '../phone'
@@ -26,6 +27,22 @@ const acceptTerms = ref(false)
 const loading = ref(false)
 const error = ref('')
 const notice = ref('')
+
+// Carteira digital (conta) ligada neste restaurante? Desligada: só telefone.
+const walletEnabled = ref(true)
+const checking = ref(account.isLoggedIn)
+
+onMounted(async () => {
+  try {
+    const { data } = await api.get('/restaurants/by-table/' + encodeURIComponent(tableToken))
+    walletEnabled.value = data.restaurant.wallet_enabled !== false
+  } catch (e) { /* mesa inválida: o envio mostra o erro */ }
+  if (!walletEnabled.value) {
+    mode.value = 'phone'
+    createAccount.value = false
+  }
+  checking.value = false
+})
 
 const submitLabel = computed(() => {
   if (loading.value) return 'Entrando...'
@@ -55,6 +72,10 @@ async function enterWithAccount() {
       // Conta é de outro restaurante: aqui o cliente entra pelo telefone.
       mode.value = 'phone'
       notice.value = 'Sua conta é de outro restaurante. Aqui, entre com seu telefone.'
+    } else if (err.response?.status === 403 && err.response.data?.wallet_disabled) {
+      walletEnabled.value = false
+      mode.value = 'phone'
+      notice.value = 'Este restaurante não está usando a conta de cliente agora. Entre com seu telefone.'
     } else {
       error.value = tableError(err)
     }
@@ -140,8 +161,13 @@ async function notMe() {
       </div>
     </div>
 
+    <div v-if="checking" class="entry-card">
+      <div class="entry-card-handle" aria-hidden="true"></div>
+      <p class="loading">Carregando...</p>
+    </div>
+
     <!-- Logado: um toque para entrar -->
-    <div v-if="mode === 'account'" class="entry-card">
+    <div v-else-if="mode === 'account'" class="entry-card">
       <div class="entry-card-handle" aria-hidden="true"></div>
 
       <h2 class="entry-card-title">Olá, {{ account.firstName }}!</h2>
@@ -195,7 +221,7 @@ async function notMe() {
         />
       </div>
 
-      <label v-if="mode === 'phone'" class="terms-check">
+      <label v-if="mode === 'phone' && walletEnabled" class="terms-check">
         <input v-model="createAccount" type="checkbox" />
         <span>Criar minha conta para ver meus pedidos depois</span>
       </label>

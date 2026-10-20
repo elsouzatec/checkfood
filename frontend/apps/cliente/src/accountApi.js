@@ -20,16 +20,29 @@ accountApi.interceptors.request.use((config) => {
   return config
 })
 
+function clearAccount() {
+  localStorage.removeItem('pf_account_token')
+  localStorage.removeItem('pf_account_user')
+  localStorage.removeItem('pf_account_restaurant')
+}
+
 // 401 = token da conta expirou ou foi revogado (troca de senha, gerente
 // redefiniu o acesso). Limpa só a conta e manda para o login.
+// 403 wallet_disabled = o restaurante desligou a carteira digital: sai da
+// conta neste aparelho (o token continua válido para quando religar) e, se
+// estava na área da conta, volta ao início com o aviso.
 accountApi.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401 && localStorage.getItem('pf_account_token')) {
-      localStorage.removeItem('pf_account_token')
-      localStorage.removeItem('pf_account_user')
-      localStorage.removeItem('pf_account_restaurant')
+    var status = error.response?.status
+    if (status === 401 && localStorage.getItem('pf_account_token')) {
+      clearAccount()
       window.location.href = '/entrar'
+    } else if (status === 403 && error.response.data?.wallet_disabled && localStorage.getItem('pf_account_token')) {
+      clearAccount()
+      if (/^\/(minha-conta|entrega)/.test(window.location.pathname)) {
+        window.location.href = '/sem-mesa?aviso=carteira'
+      }
     }
     return Promise.reject(error)
   }
