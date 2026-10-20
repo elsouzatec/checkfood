@@ -144,3 +144,8 @@ Controllers em `app/Http/Controllers/Platform/`, sob `/api/platform` (middleware
 - `APP_ENV` deve ser `production` no servidor de produção (verificar — já foi visto como `local`).
 - Sem `config/cors.php` → default `*`. Restringir origens se necessário.
 - Agendador depende do cron do SO (ver mensalidades).
+- **Fuso fixo: horário de Brasília** (decisão do dono, 2026-10-20) para todo o sistema e todos os restaurantes:
+  app em `America/Sao_Paulo`, sessão do MariaDB fixada em `-03:00` (colunas `TIMESTAMP` são convertidas pela
+  sessão — fixar evita depender do fuso do servidor). Tickets, numeração diária, "Hoje" dos relatórios e o
+  agendador (03:00) seguem Brasília; a API devolve ISO 8601 com o deslocamento e as telas formatam em
+  `America/Sao_Paulo`. Se o Brasil voltar a ter horário de verão, revisar o `-03:00` do banco.

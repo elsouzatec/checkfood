@@ -43,6 +43,7 @@ function starClass(n) {
 function formatDate(dt) {
   if (!dt) return '—'
   return new Date(dt).toLocaleDateString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
     day: '2-digit', month: '2-digit', year: '2-digit',
     hour: '2-digit', minute: '2-digit',
   })

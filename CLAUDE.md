@@ -57,7 +57,7 @@ Testes: `php artisan test` (SQLite em memória — o `TestCase` aborta se não f
 - **Sessões de mesa:** `App\Enums\SessionStatus` (`active`/`closing`/`at_cashier`/`closed`). Abertura/retomada em `App\Services\Session\TableSessionService`.
 - **Conta do cliente (por restaurante):** `users` `role=client` + senha (`registered_at`, `User::hasAccount()`); rotas `/api/client/*`, liga/desliga por restaurante (`wallet_enabled`, middleware `client.wallet`; rotas da conta exigem o token `client-account`). Fundação da carteira digital — ver [CONTA_CLIENTE.md](CONTA_CLIENTE.md) e [CARTEIRA_DIGITAL.md](CARTEIRA_DIGITAL.md).
 - **Rotas de operação exigem papel** (`role:`), não só o restaurante: o cliente da mesa tem token do mesmo tenant.
-- **Entrega:** sessão `type=entrega` sem mesa (`SessionType`), pedidos `origin=delivery` com `table_id` null; ciclo em `DeliveryService`, painel no app Caixa (aba Entregas). Ao buscar "a sessão do cliente na mesa", use `AppSession::atTable()`. Gestão/métricas/relatórios (plano): [GESTAO_ENTREGAS.md](GESTAO_ENTREGAS.md) — relatórios por dia devem usar o dia **local** (app em UTC).
+- **Entrega:** sessão `type=entrega` sem mesa (`SessionType`), pedidos `origin=delivery` com `table_id` null; ciclo em `DeliveryService`, painel no app Caixa (aba Entregas). Ao buscar "a sessão do cliente na mesa", use `AppSession::atTable()`. Gestão/métricas/relatórios (plano): [GESTAO_ENTREGAS.md](GESTAO_ENTREGAS.md).
 
 ## Camada de plataforma (super admin)
 
@@ -68,6 +68,9 @@ Testes: `php artisan test` (SQLite em memória — o `TestCase` aborta se não f
 
 ## Convenções
 
+- **Fuso fixo: horário de Brasília** para o sistema inteiro e todos os restaurantes — `America/Sao_Paulo` no app
+  (`config/app.php`), `-03:00` na sessão do banco (`config/database.php`). `now()`, `today()`, `whereDate` e `DATE()`
+  já dão o dia de Brasília. Nas telas, datas/horas com `timeZone: 'America/Sao_Paulo'` (não o fuso do aparelho).
 - Escopar SEMPRE por `restaurant_id` em endpoints de tenant (o trait ajuda, mas valide). Endpoints de plataforma são cross-tenant.
 - Credenciais de gateway (`mercadopago_*`) são `encrypted` e `hidden` no model `Restaurant`.
 - Frontend: `baseURL` da API vem de `VITE_API_URL` (`.env` por app). Token guardado em `localStorage` com chave por app (`admin_token`, `platform_token`, etc.).
