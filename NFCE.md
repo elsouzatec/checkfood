@@ -2,7 +2,7 @@
 
 > Status: **PROPOSTA — aguardando validação do provedor e do contador** · Atualizado: 2026-12-08
 > **Em espera desde 2026-12-07:** a proposta de plataforma modular (`propostas/plataforma-modular.md`, no repositório
-> `elsouzatec/checkautomate-pdv`) recomenda emitir a nota sempre pelo PDV local, sem Focus NFe na nuvem, e manter o
+> `elsouzatec/checkautomate-plataforma`) recomenda emitir a nota sempre pelo PDV local, sem Focus NFe na nuvem, e manter o
 > CheckFood só com correções (decisões **a** e **b** da seção 14, ainda abertas). Se forem aprovadas, este plano não
 > é executado. O §0.3 (crédito/débito) continua necessário mesmo assim: o PDV precisa do `tPag` exato nos pagamentos
 > que receber do CheckFood.
