@@ -1,6 +1,13 @@
 # Plano técnico — Emissão de NFC-e · CheckFood / PagFood
 
-> Status: **PROPOSTA — aguardando validação do provedor e do contador** · Atualizado: 2026-09-30
+> Status: **PROPOSTA — aguardando validação do provedor e do contador** · Atualizado: 2026-12-08
+> **Em espera desde 2026-12-07:** a proposta de plataforma modular (`propostas/plataforma-modular.md`, no repositório
+> `elsouzatec/checkautomate-pdv`) recomenda emitir a nota sempre pelo PDV local, sem Focus NFe na nuvem, e manter o
+> CheckFood só com correções (decisões **a** e **b** da seção 14, ainda abertas). Se forem aprovadas, este plano não
+> é executado. O §0.3 (crédito/débito) continua necessário mesmo assim: o PDV precisa do `tPag` exato nos pagamentos
+> que receber do CheckFood.
+> Conferido no código em 2026-12-08: os pré-requisitos §0.1 e §0.2 estão resolvidos, o §0.3 e o §0.4 continuam
+> abertos e nenhuma parte da Fase A foi iniciada.
 > Objetivo: emitir **NFC-e (modelo 65)** automaticamente ao fechar a conta no caixa, para
 > que o PagFood **substitua o PDV fiscal** do restaurante em vez de complementá-lo.
 > Provedor escolhido: **Focus NFe** (plano Retail → Retail+ ao passar de ~5 tenants com nota).
@@ -12,21 +19,28 @@
 
 Achados no código atual que a NFC-e depende de resolver:
 
-1. **Migration de `payments` ausente do repositório.** A tabela existe no banco de produção
-   (colunas: `id, restaurant_id, session_id, amount, method, status, created_by,
-   cashier_shift_id, gateway*, qr_code*, ticket_url, expires_at, customer_document,
-   fiscal_status, paid_at`), mas nenhum arquivo em `database/migrations` a cria. Uma
-   instalação limpa (`migrate`) quebra. Recriar a migration antes de mexer em pagamentos.
-2. **Total da sessão inclui pedidos cancelados?** `CaixaController::calcSessionTotal()` e
-   o cálculo em `confirmPayment()` somam os itens de **todos** os pedidos da sessão, sem
-   filtrar `OrderStatus::CANCELADO` (o comentário diz "não-cancelados"). Confirmar o
-   comportamento; para a nota é **obrigatório** excluir itens cancelados, e o total da
-   NFC-e precisa bater com a soma dos pagamentos.
-3. **Método `cartao` não distingue crédito/débito.** A NFC-e exige `tPag` específico
-   (03 crédito / 04 débito). Adicionar `cartao_credito` / `cartao_debito` (e o mesmo para
-   `maquininha`) no caixa, mantendo `cartao` como legado.
-4. **Endereço do restaurante é texto livre** (`restaurants.address`). O emitente precisa de
-   endereço estruturado (logradouro, número, bairro, CEP, código IBGE do município, UF).
+1. ✅ **Resolvido em 2026-09-30 (`f8b99a7`): migration de `payments`.** A tabela existia no
+   banco de produção sem nenhum arquivo em `database/migrations` que a criasse, e uma
+   instalação limpa (`migrate`) quebrava. Agora `2025_01_01_000008_create_payments_table.php`
+   cria a tabela com todas as colunas (`id, restaurant_id, session_id, amount, method, status,
+   created_by, gateway*, qr_code*, ticket_url, expires_at, customer_document, fiscal_status,
+   paid_at`). O `cashier_shift_id` vem de `2026_05_14_000001_create_cashier_shifts_table.php`.
+2. ✅ **Resolvido em 2026-09-30 (`61f79e5`): total da sessão sem pedidos cancelados.**
+   `CaixaController::calcSessionTotal()` somava os itens de **todos** os pedidos da sessão.
+   Agora ele e as contagens da fila usam `billableOrders()`, que exclui `OrderStatus::CANCELADO`,
+   e o `confirmPayment()` usa o mesmo total. Coberto por `tests/Feature/CaixaCancelledOrdersTest.php`
+   (fila, detalhe, confirm-payment e paridade com o PIX).
+3. **Aberto (conferido em 2026-12-08): método `cartao` não distingue crédito/débito.** A NFC-e
+   exige `tPag` específico (03 crédito / 04 débito). Adicionar `cartao_credito` / `cartao_debito`
+   (e o mesmo para `maquininha`), mantendo `cartao` como legado. Pontos que validam a forma de
+   pagamento hoje: `Caixa/CaixaController` e `WaiterSessionController`
+   (`in:pix,dinheiro,cartao,maquininha`), `PaymentController` (`in:pix,dinheiro,cartao`) e
+   `DeliveryService::PAYMENT_METHODS`. Referência: o Checkautomate já separa `credito` e
+   `debito` em `App\Services\Payment\PaymentMethods`.
+4. **Aberto (conferido em 2026-12-08): endereço do restaurante é texto livre**
+   (`restaurants.address`, uma coluna `string`). O emitente precisa de endereço estruturado
+   (logradouro, número, bairro, CEP, código IBGE do município, UF). Só é necessário se a nota
+   for emitida pelo CheckFood (ver o aviso no topo).
 
 ## 1. Conceito
 
@@ -252,8 +266,8 @@ clica "Reemitir" → novo `FiscalDocument` com `seq + 1`. O anterior fica no his
 ## 10. Plano faseado / checklist
 
 ### Fase 0 — Pré-requisitos (~2–3 dias)
-- [ ] Recriar migration de `payments` (§0.1)
-- [ ] Confirmar/corrigir total da sessão sem pedidos cancelados (§0.2)
+- [x] Recriar migration de `payments` (§0.1) — `f8b99a7`, 2026-09-30
+- [x] Confirmar/corrigir total da sessão sem pedidos cancelados (§0.2) — `61f79e5`, 2026-09-30
 - [ ] Crédito/débito no caixa (§0.3)
 - [ ] Endereço estruturado do restaurante (§0.4)
 - [ ] Conta de teste no Focus NFe; confirmar os pontos da §11 com o suporte deles
