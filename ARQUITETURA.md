@@ -104,12 +104,12 @@ Cada app é um projeto Vite independente (`frontend/apps/<app>/`), com `base` pr
 
 | App | `base` | Porta dev | Token | Acesso em produção | Público |
 |---|---|---|---|---|---|
-| cliente | `/` | — | `pf_token` | https://pagfood.online/ | cliente final (QR) |
-| garcom | `/garcom/` | — | `garcom_token` | https://pagfood.online/garcom/ | garçom |
-| cozinha | `/cozinha/` | — | `auth_token` | https://pagfood.online/cozinha/ | cozinha |
-| caixa | `/caixa/` | — | `caixa_token` | https://pagfood.online/caixa/ | caixa |
-| admin | `/admin/` | 5176 | `admin_token` | https://pagfood.online/admin/ | gerente |
-| plataforma | `/` | 5177 | `platform_token` | **https://72.61.46.146:8088/** (IP, sem domínio, cert self-signed) | super admin |
+| cliente | `/` | — | `pf_token` | https://pagfood.checkautomate.tech/ | cliente final (QR) |
+| garcom | `/garcom/` | — | `garcom_token` | https://pagfood.checkautomate.tech/garcom/ | garçom |
+| cozinha | `/cozinha/` | — | `auth_token` | https://pagfood.checkautomate.tech/cozinha/ | cozinha |
+| caixa | `/caixa/` | — | `caixa_token` | https://pagfood.checkautomate.tech/caixa/ | caixa |
+| admin | `/admin/` | 5176 | `admin_token` | https://pagfood.checkautomate.tech/admin/ | gerente |
+| plataforma | `/` | 5177 | `platform_token` | **https://pagfood.checkautomate.tech:8088/** (porta dedicada) | super admin |
 
 O app **plataforma** é servido num `server` block dedicado na porta 8088 (ver [DEPLOY.md](DEPLOY.md)), desacoplado do domínio. Por isso seu `base` é `/` (e não `/plataforma/`).
 

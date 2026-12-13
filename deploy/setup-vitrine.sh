@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publica a vitrine de produto em https://pagfood.online/produto
+# Publica a vitrine de produto em https://pagfood.checkautomate.tech/produto
 # Rodar como root:  bash /var/www/checkfood/deploy/setup-vitrine.sh
 # Idempotente: rodar de novo só atualiza o snippet e recarrega o nginx.
 set -euo pipefail
@@ -49,4 +49,4 @@ echo "==> 4/4 Recarregando nginx"
 systemctl reload nginx
 
 echo
-echo "OK! Acesse: https://pagfood.online/produto"
+echo "OK! Acesse: https://pagfood.checkautomate.tech/produto"

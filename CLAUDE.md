@@ -18,13 +18,14 @@ Plataforma SaaS **multi-tenant** para restaurantes: cardápio digital por QR cod
 │   │   ├── admin/       gestão do restaurante (gerente)
 │   │   └── plataforma/  super admin (gestão de tenants + mensalidades)
 │   ├── shared/          CSS compartilhado (design tokens)
-│   └── site/            vitrine de produto estática (https://pagfood.online/produto)
+│   └── site/            vitrine de produto estática (https://pagfood.checkautomate.tech/produto)
 └── Docs/                ARQUITETURA.md, API.md, deploy
 ```
 
 ## Stack
 
-- **Backend:** PHP 8.3, Laravel 13, Sanctum (auth por token Bearer), MariaDB, Redis (cache/queue/session).
+- **Backend:** PHP 8.3+ (8.5 em produção desde 13/12/2026), Laravel 13, Sanctum (auth por token Bearer), MariaDB.
+  Em produção, cache e sessão ficam no banco, sem Redis (o servidor é o mesmo do Checkautomate).
 - **Frontend:** Vue 3 (`<script setup>`), Vite, Pinia, Vue Router, Axios. Cada app é um projeto Vite independente com seu `base` e porta.
 - **Pagamentos:** Mercado Pago (PIX/cartão) por restaurante; webhook em `/api/webhooks/mercadopago`.
 
@@ -77,4 +78,6 @@ Testes: `php artisan test` (SQLite em memória — o `TestCase` aborta se não f
 
 Detalhes em [ARQUITETURA.md](ARQUITETURA.md), [API.md](API.md) e [DEPLOY.md](DEPLOY.md).
 
-> **App plataforma (super admin)** roda numa porta dedicada por IP, sem domínio: **https://72.61.46.146:8088/** (cert self-signed). Build/deploy e cron em [DEPLOY.md](DEPLOY.md).
+> **Produção (desde 13/12/2026):** `https://pagfood.checkautomate.tech`, no servidor do Checkautomate (o domínio antigo, `pagfood.online`,
+> não veio). O **app plataforma (super admin)** roda na porta 8088 do mesmo nome: **https://pagfood.checkautomate.tech:8088/**.
+> Build/deploy e cron em [DEPLOY.md](DEPLOY.md).

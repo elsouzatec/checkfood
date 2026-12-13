@@ -6,7 +6,7 @@ import { useAccountStore } from '../stores/account'
 import { logoSrc } from '../links'
 import QrScanner from '../components/QrScanner.vue'
 
-// Link do restaurante (pagfood.online/r/{slug}) — o que ele divulga no
+// Link do restaurante (pagfood.checkautomate.tech/r/{slug}) — o que ele divulga no
 // Instagram/WhatsApp. Porta de entrada da conta, que é por restaurante.
 var route = useRoute()
 var router = useRouter()

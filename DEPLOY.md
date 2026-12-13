@@ -1,15 +1,19 @@
 # Deploy / Operação — CheckFood / PagFood
 
-Servidor: VPS Ubuntu · nginx 1.24 · PHP 8.3-FPM · MariaDB · Redis. Raiz do projeto: `/var/www/checkfood`.
+Servidor (desde 13/12/2026): `srv2251927`, o mesmo do Checkautomate e do PDV web · nginx 1.28 · PHP 8.5-FPM, num pool
+próprio (`[checkfood]`, que roda como o usuário `checkfood` e não lê os arquivos do Checkautomate) · MariaDB · **sem
+Redis** (cache e sessão no banco). Raiz do projeto: `/var/www/checkfood`. Quem instala é o
+`infrastructure/mudanca/instalar-pagfood.sh` do repositório checkautomate (o site do nginx e o pool ficam ao lado dele,
+em `infrastructure/mudanca/pagfood/`). O servidor antigo (72.61.46.146, `pagfood.online`) saiu; o domínio antigo não veio.
 
 ## Como cada parte é servida
 
-### Backend + apps de loja — vhost `pagfood.online` (HTTPS)
+### Backend + apps de loja — vhost `pagfood.checkautomate.tech` (HTTPS)
 Arquivo: `/etc/nginx/sites-available/checkfood`. Serve, na mesma origem:
 
 | Caminho | Origem |
 |---|---|
-| `/api` | Laravel (`api/public`, via php8.3-fpm) |
+| `/api` | Laravel (`api/public`, pool `[checkfood]` do php8.5-fpm) |
 | `/storage` | `api/storage/app/public` (imagens) |
 | `/admin/` | `frontend/apps/admin/dist` |
 | `/garcom/` | `frontend/apps/garcom/dist` |
@@ -20,12 +24,12 @@ Arquivo: `/etc/nginx/sites-available/checkfood`. Serve, na mesma origem:
 
 Cada app: `location /<app>/assets/` (cache 1 ano) + `location /<app>` (HTML, `try_files ... /<app>/index.html`, no-cache).
 
-### App plataforma (super admin) — porta dedicada, sem domínio
-Servido em **https://72.61.46.146:8088/** por um `server` block separado, com **certificado self-signed** (o navegador avisa na 1ª visita). `base` do Vite é `/`. Artefatos em `deploy/` (ver abaixo).
+### App plataforma (super admin) — porta dedicada
+Servido em **https://pagfood.checkautomate.tech:8088/** por um `server` block separado, com o certificado do `pagfood.checkautomate.tech` (até 12/2026, pelo IP do servidor antigo e com certificado self-signed). `base` do Vite é `/`. Artefatos em `deploy/` (ver abaixo).
 
 ## Vitrine de produto (`/produto`)
 
-Página de vendas pública em **https://pagfood.online/produto**, no mesmo formato da vitrine do CheckAutomate. É HTML/CSS puro em `frontend/site/` (`index.html`, `favicon.svg`, `og-pagfood.png` 1200×630 para o preview no WhatsApp/Instagram) — **sem build**: editou, está no ar. As cores são uma cópia local dos tokens do PagFood, de propósito, para a vitrine não quebrar quando os apps mudarem.
+Página de vendas pública em **https://pagfood.checkautomate.tech/produto**, no mesmo formato da vitrine do CheckAutomate. É HTML/CSS puro em `frontend/site/` (`index.html`, `favicon.svg`, `og-pagfood.png` 1200×630 para o preview no WhatsApp/Instagram) — **sem build**: editou, está no ar. As cores são uma cópia local dos tokens do PagFood, de propósito, para a vitrine não quebrar quando os apps mudarem.
 
 Publicação (uma vez, como root):
 ```bash
@@ -42,7 +46,7 @@ cd /var/www/checkfood/frontend/apps/<app>   # admin | garcom | cozinha | caixa |
 npm install        # 1ª vez
 npm run build      # gera dist/ (o nginx serve o dist/)
 ```
-Não é preciso recarregar o nginx para arquivos estáticos — o novo `dist/` já passa a ser servido. Cada app lê a URL da API de `VITE_API_URL` no `.env` do próprio app (padrão: `https://pagfood.online/api`).
+Não é preciso recarregar o nginx para arquivos estáticos — o novo `dist/` já passa a ser servido. Cada app lê a URL da API de `VITE_API_URL` no `.env` do próprio app (padrão: `https://pagfood.checkautomate.tech/api`; o `instalar-pagfood.sh` passa o valor na compilação).
 
 ## Deploy do app plataforma (porta 8088)
 
@@ -51,7 +55,7 @@ Artefatos versionados em `/var/www/checkfood/deploy/`:
 | Arquivo | Destino | Função |
 |---|---|---|
 | `plataforma.nginx.conf` | `/etc/nginx/sites-available/checkfood-plataforma` | server block 8088 ssl http2 → `plataforma/dist` |
-| `certs/plataforma.crt` / `.key` | `/etc/ssl/checkfood/` | certificado self-signed (IP no SAN, 10 anos) |
+| `certs/plataforma.crt` / `.key` | — | certificado self-signed do IP do servidor antigo (não se usa mais) |
 | `checkfood-scheduler.cron` | `/etc/cron.d/checkfood-scheduler` | agendador do Laravel |
 | `setup-plataforma.sh` | — | aplica tudo (rodar como root) |
 
@@ -94,9 +98,9 @@ Conferir em runtime: `php artisan tinker --execute="echo app()->environment().' 
 
 ## Agendador / cron (mensalidades)
 
-`/etc/cron.d/checkfood-scheduler` roda, como `www-data`, a cada minuto:
+`/etc/cron.d/checkfood-scheduler` roda, como `checkfood` (no servidor antigo era `www-data`), a cada minuto:
 ```
-* * * * * www-data cd /var/www/checkfood/api && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
+* * * * * checkfood cd /var/www/checkfood/api && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
 O scheduler do Laravel (`api/routes/console.php`) dispara `billing:check-overdue` **diariamente às 03:00 (horário de Brasília — fuso fixo do app)**, que suspende restaurantes com mensalidade vencida (`is_active=false`). Sem esse cron, a auto-suspensão não ocorre.
 
@@ -124,14 +128,15 @@ Se houver firewall no painel da VPS, abrir a 8088 lá também.
 
 | Acesso | URL | Login | Senha |
 |---|---|---|---|
-| Super admin | https://72.61.46.146:8088/ | `super@pagfood.online` (e-mail) | `super@1234` |
-| Gerente (demo) | https://pagfood.online/admin/ | telefone `91999990001` | `admin123` |
+| Super admin | https://pagfood.checkautomate.tech:8088/ | `super@pagfood.online` (e-mail) | gerada na instalação: `/root/mudanca/segredos/pagfood-super-admin` |
+
+No servidor novo não há demonstração: o `DatabaseSeeder` não roda, porque traz senhas conhecidas (`super@1234`, `admin123`).
 
 Staff loga **só com telefone + senha** (sem código de restaurante). Trocar as senhas padrão.
 
 ## Pendências / atenção
 
 - ✅ **`APP_ENV=production` + `APP_DEBUG=false`** (corrigido em 2026-06-04). Ver "Config de produção / cache" abaixo.
-- **Sem `config/cors.php`** → CORS default `*`. O app plataforma (origem IP) chama a API em `pagfood.online`; funciona com `*`. Restringir origens se desejar.
+- **Sem `config/cors.php`** → CORS default `*`. O app plataforma (porta 8088, outra origem) chama a API em `pagfood.checkautomate.tech`; funciona com `*`. Restringir origens se desejar.
 - Confirmar que `setup-plataforma.sh` foi executado com sucesso (`nginx -t` ok + `schedule:list` mostrando `billing:check-overdue`).
 - Rebuild dos apps após cada alteração de frontend.

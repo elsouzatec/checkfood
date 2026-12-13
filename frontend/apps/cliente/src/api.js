@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-export const API_BASE_URL = 'https://pagfood.online/api'
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://pagfood.checkautomate.tech/api'
 
 const api = axios.create({
   baseURL: API_BASE_URL,

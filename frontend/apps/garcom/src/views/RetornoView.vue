@@ -4,7 +4,7 @@
  *
  * Página de callback após pagamento no terminal POS.
  * O app da adquirente redireciona para:
- *   https://pagfood.online/garcom/retorno
+ *   https://pagfood.checkautomate.tech/garcom/retorno
  *     ?status=approved|rejected|pending
  *     &payment_id={terminal_payment_id}
  *     &external_reference={nosso_payment_id}

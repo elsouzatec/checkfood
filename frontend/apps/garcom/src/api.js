@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 const api = axios.create({
-  baseURL: 'https://pagfood.online/api',
+  baseURL: import.meta.env.VITE_API_URL || 'https://pagfood.checkautomate.tech/api',
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
